@@ -4,7 +4,7 @@
 #   scripts/public-safe-check --staged    scan only staged files
 #   scripts/public-safe-check --history   also scan every commit in history for secrets and denylisted words
 # Private denylist (channel names, domains, the private repo name): one fixed string per line in the file named by
-# PUBLIC_GUARD_DENYLIST, default ~/.config/content-creator/public-denylist.txt. The list itself is never committed.
+# PUBLIC_GUARD_DENYLIST, default ~/.config/cc-guard/public-denylist.txt. The list itself is never committed.
 set -uo pipefail
 cd "$(git rev-parse --show-toplevel)"
 
@@ -20,7 +20,7 @@ secret_re='ghp_[A-Za-z0-9]{20,}|github_pat_[A-Za-z0-9_]{20,}|gh[ousr]_[A-Za-z0-9
 
 if [[ $mode == staged ]]; then files=$(git diff --cached --name-only --diff-filter=ACMR); else files=$(git ls-files --cached --others --exclude-standard); fi
 
-denylist="${PUBLIC_GUARD_DENYLIST:-$HOME/.config/content-creator/public-denylist.txt}"
+denylist="${PUBLIC_GUARD_DENYLIST:-$HOME/.config/cc-guard/public-denylist.txt}"
 have_deny=0; [[ -f "$denylist" ]] && have_deny=1
 [[ $have_deny -eq 1 ]] || echo "note: no private denylist at $denylist; word checks skipped (create it to enable them)" >&2
 
