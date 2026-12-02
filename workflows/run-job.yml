@@ -1,5 +1,5 @@
 ## DISABLED WORKFLOW: run-job
-## PUBLIC repo. Receives a dispatch from the private side, checks the commit is on main of the private repo, fetches it with a read-only token, builds cc, and runs ONLY the render stages (voice, render, qc). Holds no LLM keys and no YouTube credentials.
+## PUBLIC repo. Receives a dispatch from the private side, checks the commit is on main of the private repo, fetches it with a read-only token, builds cc, and runs ONLY the render stages (voice, visuals, render, qc). Holds no LLM keys and no YouTube credentials.
 ## To enable: run scripts/enable-workflows.sh (it strips the leading '#| ' from every line and writes .github/workflows/).
 ## Do not enable before the required Actions secrets and variables are set and the repository owner has approved.
 ##
