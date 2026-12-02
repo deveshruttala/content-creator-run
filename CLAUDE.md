@@ -19,7 +19,7 @@ A thin runner: it receives a dispatch, fetches the real application code from a 
 
 ## Allowed contents
 
-README, LICENSE, `.gitignore`, this file, a generic toolchain Dockerfile, the runner workflows (disabled specs in `workflows/` until the owner enables them), the guard script, the enable script, and small generic utilities approved by the owner.
+README, LICENSE, `.gitignore`, this file, a generic toolchain Dockerfile, the runner workflows (disabled specs in `.github/workflows-disabled/` until the owner enables them), the guard script, the enable script, and small generic utilities approved by the owner.
 
 ## Where the rest is
 

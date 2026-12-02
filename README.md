@@ -6,16 +6,16 @@ This repository intentionally contains only the runner workflow definitions, a t
 
 ## Status
 
-The workflow definitions in `workflows/` are disabled: every line is commented out with a `#| ` prefix, so GitHub does not run anything. `scripts/enable-workflows.sh` removes the prefix and writes them to `.github/workflows/`.
+The workflow definitions in `.github/workflows-disabled/` are disabled: every line is commented out with a `#| ` prefix, so GitHub does not run anything. `scripts/enable-workflows.sh` removes the prefix and writes them to `.github/workflows/`.
 
 ## Files
 
 | Path | What it is |
 | --- | --- |
 | `docker/Dockerfile.toolchain` | generic media tooling image, no application code |
-| `workflows/run-job.yml` | disabled: on a dispatch from the owner, fetch the private code at a pinned commit and render queued jobs |
-| `workflows/build-toolchain.yml` | disabled: build and publish the toolchain image |
-| `workflows/guard.yml` | disabled: run the safety check on every push |
+| `.github/workflows-disabled/run-job.yml` | disabled: on a dispatch from the owner, fetch the private code at a pinned commit and render queued jobs |
+| `.github/workflows-disabled/build-toolchain.yml` | disabled: build and publish the toolchain image |
+| `.github/workflows/guard.yml` | live: run the safety check on every push |
 | `scripts/public-safe-check` | scans for secrets and content that must not be public; run it before every commit |
 | `scripts/enable-workflows.sh` | enables the disabled workflows |
 

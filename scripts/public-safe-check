@@ -14,7 +14,7 @@ for a in "$@"; do case "$a" in --staged) mode=staged ;; --history) history=1 ;; 
 fail=0
 bad() { echo "VIOLATION: $*" >&2; fail=1; }
 
-allow='^(README\.md|LICENSE|\.gitignore|AGENTS\.md|CLAUDE\.md|docker/Dockerfile\.toolchain|scripts/public-safe-check|scripts/enable-workflows\.sh|workflows/[a-z0-9-]+\.yml|\.github/workflows/[a-z0-9-]+\.yml)$'
+allow='^(README\.md|LICENSE|\.gitignore|AGENTS\.md|CLAUDE\.md|docker/Dockerfile\.toolchain|scripts/public-safe-check|scripts/enable-workflows\.sh|\.github/workflows-disabled/[a-z0-9-]+\.yml|\.github/workflows/[a-z0-9-]+\.yml)$'
 max_bytes=102400
 secret_re='ghp_[A-Za-z0-9]{20,}|github_pat_[A-Za-z0-9_]{20,}|gh[ousr]_[A-Za-z0-9]{20,}|AIza[0-9A-Za-z_-]{30,}|sk-[A-Za-z0-9_-]{20,}|AKIA[0-9A-Z]{16}|-----BEGIN [A-Z ]*PRIVATE KEY-----|eyJ[A-Za-z0-9_-]{10,}\.eyJ[A-Za-z0-9_-]{10,}|xox[baprs]-[A-Za-z0-9-]{10,}|X-Amz-Signature=[0-9a-f]{16,}'
 
@@ -37,7 +37,7 @@ while IFS= read -r f; do
       grep -Fqi -- "$w" "$f" && bad "$f contains a denylisted word"
     done < "$denylist"
   fi
-  if [[ "$f" == workflows/*.yml || "$f" == .github/workflows/*.yml ]]; then
+  if [[ "$f" == .github/workflows-disabled/*.yml || "$f" == .github/workflows/*.yml ]]; then
     body=$(sed -E 's/^#\| ?//' "$f" | grep -vE '^##' )
     echo "$body" | grep -Eq '(^|[[:space:]])(pull_request_target|issue_comment|workflow_run)[[:space:]]*:' && bad "$f uses a forbidden trigger (pull_request_target / issue_comment / workflow_run)"
     echo "$body" | grep -Eq '(^|[[:space:]])pull_request[[:space:]]*:' && bad "$f uses pull_request; the public runner must not trigger on pull requests"

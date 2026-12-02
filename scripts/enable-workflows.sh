@@ -1,12 +1,12 @@
 #!/usr/bin/env bash
-# Turn the disabled workflow specs in ./workflows into live GitHub Actions workflows in ./.github/workflows.
+# Turn the disabled workflow specs in ./.github/workflows-disabled into live GitHub Actions workflows in ./.github/workflows.
 #   scripts/enable-workflows.sh                 enable all
 #   scripts/enable-workflows.sh tick ci         enable only these
 #   scripts/enable-workflows.sh --check         verify every spec round-trips to valid YAML (needs actionlint if installed)
 # Disabled lines start with '#| '. Lines starting with '##' are explanatory and are not copied.
 set -euo pipefail
 cd "$(dirname "$0")/.."
-src=workflows; dest=.github/workflows
+src=.github/workflows-disabled; dest=.github/workflows
 check=0; names=()
 for a in "$@"; do [[ "$a" == --check ]] && check=1 || names+=("$a"); done
 
