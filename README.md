@@ -13,7 +13,7 @@ The workflow definitions in `.github/workflows-disabled/` are disabled: every li
 | Path | What it is |
 | --- | --- |
 | `docker/Dockerfile.toolchain` | generic media tooling image, no application code |
-| `.github/workflows-disabled/run-job.yml` | disabled: on a dispatch from the owner, fetch the private code at a pinned commit and render queued jobs |
+| `.github/workflows-disabled/run.yml` | disabled: on a dispatch from the owner's scheduler, fetch the private code at a pinned commit and run one task (drain media, discover, learn or backup); render queued jobs |
 | `.github/workflows-disabled/build-toolchain.yml` | disabled: build and publish the toolchain image |
 | `.github/workflows/guard.yml` | live: run the safety check on every push |
 | `scripts/public-safe-check` | scans for secrets and content that must not be public; run it before every commit |

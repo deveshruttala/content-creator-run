@@ -1,27 +1,32 @@
-## DISABLED WORKFLOW: run-job
-## PUBLIC repo. Receives a dispatch from the private side, checks the commit is on main of the private repo, fetches it with a read-only token, builds cc, and runs ONLY the render stages (voice, render, qc). Holds no LLM keys and no YouTube credentials.
+## DISABLED WORKFLOW: run
+## PUBLIC repo, so hosted minutes are free. Started by the owner's scheduler (a Cloudflare Worker) or the private tick with one task: drain (media stages), job (one job's media stages), discover (topics), learn (weekly batch) or backup. It checks the commit is on main of the private repo and allowed in the database, fetches it with a read-only token, builds cc and runs that one task. Holds no model keys and no publishing credentials.
 ## To enable: run scripts/enable-workflows.sh (it strips the leading '#| ' from every line and writes .github/workflows/).
 ## Do not enable before the required Actions secrets and variables are set and the repository owner has approved.
 ##
-#| name: run render job
+#| name: run
 #| on:
 #|   repository_dispatch:
 #|     types: [run_job]
 #|   workflow_dispatch:
 #|     inputs:
+#|       task:
+#|         description: drain, job, discover, learn or backup
+#|         required: false
+#|         default: drain
+#|         type: string
 #|       ref_sha:
 #|         description: Full commit sha of the private repository to run
 #|         required: true
 #|         type: string
 #|       job_id:
-#|         description: Job id, or drain to drain the queue
+#|         description: Job id for task=job
 #|         required: false
 #|         default: drain
 #|         type: string
 #| permissions:
 #|   contents: read
 #| concurrency:
-#|   group: run-job
+#|   group: run-${{ github.event.client_payload.task || inputs.task || 'drain' }}
 #|   cancel-in-progress: false
 #| jobs:
 #|   run:
@@ -33,6 +38,7 @@
 #|     env:
 #|       REF_SHA: ${{ github.event.client_payload.ref_sha || inputs.ref_sha }}
 #|       JOB_ID: ${{ github.event.client_payload.job_id || inputs.job_id || 'drain' }}
+#|       TASK: ${{ github.event.client_payload.task || inputs.task || (github.event.client_payload.job_id && github.event.client_payload.job_id != 'drain' && 'job') || 'drain' }}
 #|     steps:
 #|       - name: Check the requested commit is on main of the private repository
 #|         env:
@@ -42,6 +48,7 @@
 #|           set -eu
 #|           printf '%s' "$REF_SHA" | grep -Eq '^[0-9a-f]{40}$' || { echo "ref_sha must be a full commit sha"; exit 1; }
 #|           printf '%s' "$JOB_ID" | grep -Eq '^[A-Za-z0-9_-]{1,64}$' || { echo "job_id must be an opaque id"; exit 1; }
+#|           case "$TASK" in drain|job|discover|learn|backup) ;; *) echo "unknown task"; exit 1 ;; esac
 #|           status=$(curl -fsS -H "Authorization: Bearer $GH_TOKEN" -H "Accept: application/vnd.github+json" "https://api.github.com/repos/$PRIVATE_REPO/compare/main...$REF_SHA" | jq -r .status)
 #|           case "$status" in identical|behind) echo "ref is on main" ;; *) echo "ref is not on main of the private repository; refusing"; exit 1 ;; esac
 #|       - name: Fetch runner code from the private repository at the pinned commit
@@ -56,7 +63,7 @@
 #|       - name: Build cc
 #|         working-directory: app
 #|         run: go build -o /usr/local/bin/cc ./cmd/cc
-#|       - name: Run job (render stages only)
+#|       - name: Run the task
 #|         working-directory: app
 #|         env:
 #|           CC_ENV: ${{ vars.CC_ENV }}
@@ -74,8 +81,10 @@
 #|         run: |
 #|           set -eu
 #|           cc verify-ref "$REF_SHA"
-#|           if [ "$JOB_ID" = "drain" ]; then
-#|             cc drain --heavy-only --budget 5h
-#|           else
-#|             cc run-job "$JOB_ID" --heavy-only
-#|           fi
+#|           case "$TASK" in
+#|             drain)    cc drain --heavy-only --budget 5h ;;
+#|             job)      cc run-job "$JOB_ID" --heavy-only ;;
+#|             discover) cc discover --channel all ;;
+#|             learn)    cc learn ;;
+#|             backup)   cc backup ;;
+#|           esac
