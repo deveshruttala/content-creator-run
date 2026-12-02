@@ -1,0 +1,34 @@
+## DISABLED WORKFLOW: build-toolchain
+## PUBLIC repo. Builds the generic media toolchain image (FFmpeg, Node, Python, Go; no application code) and pushes it to GitHub Container Registry. Run once, then store the digest-pinned image name in the TOOLCHAIN_IMAGE variable.
+## To enable: run scripts/enable-workflows.sh (it strips the leading '#| ' from every line and writes .github/workflows/).
+## Do not enable before the required Actions secrets and variables are set and the repository owner has approved.
+##
+#| name: build toolchain image
+#| on:
+#|   workflow_dispatch:
+#| permissions:
+#|   contents: read
+#|   packages: write
+#| jobs:
+#|   build:
+#|     runs-on: ubuntu-latest
+#|     timeout-minutes: 60
+#|     steps:
+#|       - name: Check out the repository
+#|         uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5
+#|         with:
+#|           persist-credentials: false
+#|       - name: Log in to GitHub Container Registry
+#|         env:
+#|           TOKEN: ${{ secrets.GITHUB_TOKEN }}
+#|           ACTOR: ${{ github.actor }}
+#|         run: printf '%s' "$TOKEN" | docker login ghcr.io -u "$ACTOR" --password-stdin
+#|       - name: Build and push the generic media toolchain image
+#|         env:
+#|           OWNER: ${{ github.repository_owner }}
+#|         run: |
+#|           set -eu
+#|           image="ghcr.io/$(printf '%s' "$OWNER" | tr '[:upper:]' '[:lower:]')/cc-toolchain"
+#|           docker build -f docker/Dockerfile.toolchain -t "$image:latest" .
+#|           docker push "$image:latest"
+#|           docker inspect --format '{{index .RepoDigests 0}}' "$image:latest" >> "$GITHUB_STEP_SUMMARY"

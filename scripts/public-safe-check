@@ -1,0 +1,67 @@
+#!/usr/bin/env bash
+# Commit guard for the PUBLIC runner repository. Run before every commit and push; CI runs it too.
+#   scripts/public-safe-check             scan the working tree (tracked + untracked, not ignored)
+#   scripts/public-safe-check --staged    scan only staged files
+#   scripts/public-safe-check --history   also scan every commit in history for secrets and denylisted words
+# Private denylist (channel names, domains, the private repo name): one fixed string per line in the file named by
+# PUBLIC_GUARD_DENYLIST, default ~/.config/content-creator/public-denylist.txt. The list itself is never committed.
+set -uo pipefail
+cd "$(git rev-parse --show-toplevel)"
+
+mode=tree; history=0
+for a in "$@"; do case "$a" in --staged) mode=staged ;; --history) history=1 ;; -h|--help) sed -n '2,8p' "$0"; exit 0 ;; *) echo "unknown argument $a" >&2; exit 2 ;; esac; done
+
+fail=0
+bad() { echo "VIOLATION: $*" >&2; fail=1; }
+
+allow='^(README\.md|LICENSE|\.gitignore|AGENTS\.md|CLAUDE\.md|docker/Dockerfile\.toolchain|scripts/public-safe-check|scripts/enable-workflows\.sh|workflows/[a-z0-9-]+\.yml|\.github/workflows/[a-z0-9-]+\.yml)$'
+max_bytes=102400
+secret_re='ghp_[A-Za-z0-9]{20,}|github_pat_[A-Za-z0-9_]{20,}|gh[ousr]_[A-Za-z0-9]{20,}|AIza[0-9A-Za-z_-]{30,}|sk-[A-Za-z0-9_-]{20,}|AKIA[0-9A-Z]{16}|-----BEGIN [A-Z ]*PRIVATE KEY-----|eyJ[A-Za-z0-9_-]{10,}\.eyJ[A-Za-z0-9_-]{10,}|xox[baprs]-[A-Za-z0-9-]{10,}|X-Amz-Signature=[0-9a-f]{16,}'
+
+if [[ $mode == staged ]]; then files=$(git diff --cached --name-only --diff-filter=ACMR); else files=$(git ls-files --cached --others --exclude-standard); fi
+
+denylist="${PUBLIC_GUARD_DENYLIST:-$HOME/.config/content-creator/public-denylist.txt}"
+have_deny=0; [[ -f "$denylist" ]] && have_deny=1
+[[ $have_deny -eq 1 ]] || echo "note: no private denylist at $denylist; word checks skipped (create it to enable them)" >&2
+
+while IFS= read -r f; do
+  [[ -z "$f" ]] && continue
+  [[ -f "$f" ]] || continue
+  if ! [[ "$f" =~ $allow ]]; then bad "$f is outside the allowlist (public-repo-policy.md section 2)"; continue; fi
+  size=$(wc -c < "$f" | tr -d ' ')
+  (( size > max_bytes )) && bad "$f is $size bytes (limit $max_bytes)"
+  if grep -Eq "$secret_re" "$f"; then bad "$f matches a secret pattern"; fi
+  if [[ $have_deny -eq 1 ]]; then
+    while IFS= read -r w; do
+      [[ -z "$w" || "$w" == \#* ]] && continue
+      grep -Fqi -- "$w" "$f" && bad "$f contains a denylisted word"
+    done < "$denylist"
+  fi
+  if [[ "$f" == workflows/*.yml || "$f" == .github/workflows/*.yml ]]; then
+    body=$(sed -E 's/^#\| ?//' "$f" | grep -vE '^##' )
+    echo "$body" | grep -Eq '(^|[[:space:]])(pull_request_target|issue_comment|workflow_run)[[:space:]]*:' && bad "$f uses a forbidden trigger (pull_request_target / issue_comment / workflow_run)"
+    echo "$body" | grep -Eq '(^|[[:space:]])pull_request[[:space:]]*:' && bad "$f uses pull_request; the public runner must not trigger on pull requests"
+    echo "$body" | grep -Eq 'permissions:[[:space:]]*write-all|(contents|actions|issues|pull-requests|id-token|statuses|checks|deployments|pages):[[:space:]]*write' && bad "$f requests a write permission beyond packages: write"
+    while IFS= read -r u; do
+      ref=${u#*uses:}; ref=$(echo "$ref" | tr -d ' ')
+      [[ "$ref" == ./* || "$ref" == docker://* ]] && continue
+      [[ "$ref" =~ @[0-9a-f]{40}$ ]] || bad "$f uses an action that is not pinned to a full commit sha: $ref"
+    done < <(echo "$body" | grep -E '^[[:space:]-]*uses:')
+  fi
+done <<< "$files"
+
+if [[ $history -eq 1 ]]; then
+  if git rev-parse --verify HEAD >/dev/null 2>&1; then
+    histfile=$(mktemp); trap 'rm -f "$histfile"' EXIT
+    git log --all -p --no-color > "$histfile"
+    if grep -Eq "^\+.*($secret_re)" "$histfile"; then bad "git history contains a secret pattern (rotate the credential; see public-repo-policy.md section 5)"; fi
+    if [[ $have_deny -eq 1 ]]; then
+      while IFS= read -r w; do
+        [[ -z "$w" || "$w" == \#* ]] && continue
+        grep -Fqi -- "$w" "$histfile" && bad "git history contains a denylisted word"
+      done < "$denylist"
+    fi
+  fi
+fi
+
+if [[ $fail -eq 0 ]]; then echo "public-safe-check: ok"; else echo "public-safe-check: FAILED" >&2; exit 1; fi

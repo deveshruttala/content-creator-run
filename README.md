@@ -1,1 +1,22 @@
 # content-creator-run
+
+A runner for rendering and publishing jobs. It is triggered by its owner, fetches the job runner code from a separate private repository at a pinned revision using a read-only credential, runs a single command inside a standard media-tooling container (FFmpeg, Node, Python, Go), and exits. Nothing is stored in this repository by jobs.
+
+This repository intentionally contains only the runner workflow definitions, a toolchain Dockerfile and a safety check script.
+
+## Status
+
+The workflow definitions in `workflows/` are disabled: every line is commented out with a `#| ` prefix, so GitHub does not run anything. `scripts/enable-workflows.sh` removes the prefix and writes them to `.github/workflows/`.
+
+## Files
+
+| Path | What it is |
+| --- | --- |
+| `docker/Dockerfile.toolchain` | generic media tooling image, no application code |
+| `workflows/run-job.yml` | disabled: on a dispatch from the owner, fetch the private code at a pinned commit and render queued jobs |
+| `workflows/build-toolchain.yml` | disabled: build and publish the toolchain image |
+| `workflows/guard.yml` | disabled: run the safety check on every push |
+| `scripts/public-safe-check` | scans for secrets and content that must not be public; run it before every commit |
+| `scripts/enable-workflows.sh` | enables the disabled workflows |
+
+See `AGENTS.md` for contribution rules.

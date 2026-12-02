@@ -1,0 +1,81 @@
+## DISABLED WORKFLOW: run-job
+## PUBLIC repo. Receives a dispatch from the private side, checks the commit is on main of the private repo, fetches it with a read-only token, builds cc, and runs ONLY the render stages (voice, render, qc). Holds no LLM keys and no YouTube credentials.
+## To enable: run scripts/enable-workflows.sh (it strips the leading '#| ' from every line and writes .github/workflows/).
+## Do not enable before the required Actions secrets and variables are set and the repository owner has approved.
+##
+#| name: run render job
+#| on:
+#|   repository_dispatch:
+#|     types: [run_job]
+#|   workflow_dispatch:
+#|     inputs:
+#|       ref_sha:
+#|         description: Full commit sha of the private repository to run
+#|         required: true
+#|         type: string
+#|       job_id:
+#|         description: Job id, or drain to drain the queue
+#|         required: false
+#|         default: drain
+#|         type: string
+#| permissions:
+#|   contents: read
+#| concurrency:
+#|   group: run-job
+#|   cancel-in-progress: false
+#| jobs:
+#|   run:
+#|     runs-on: ubuntu-latest
+#|     timeout-minutes: 350
+#|     environment: production
+#|     container:
+#|       image: ${{ vars.TOOLCHAIN_IMAGE }}
+#|     env:
+#|       REF_SHA: ${{ github.event.client_payload.ref_sha || inputs.ref_sha }}
+#|       JOB_ID: ${{ github.event.client_payload.job_id || inputs.job_id || 'drain' }}
+#|     steps:
+#|       - name: Check the requested commit is on main of the private repository
+#|         env:
+#|           GH_TOKEN: ${{ secrets.CC_PRIVATE_READ_TOKEN }}
+#|           PRIVATE_REPO: ${{ vars.PRIVATE_REPO }}
+#|         run: |
+#|           set -eu
+#|           printf '%s' "$REF_SHA" | grep -Eq '^[0-9a-f]{40}$' || { echo "ref_sha must be a full commit sha"; exit 1; }
+#|           printf '%s' "$JOB_ID" | grep -Eq '^[A-Za-z0-9_-]{1,64}$' || { echo "job_id must be an opaque id"; exit 1; }
+#|           status=$(curl -fsS -H "Authorization: Bearer $GH_TOKEN" -H "Accept: application/vnd.github+json" "https://api.github.com/repos/$PRIVATE_REPO/compare/main...$REF_SHA" | jq -r .status)
+#|           case "$status" in identical|behind) echo "ref is on main" ;; *) echo "ref is not on main of the private repository; refusing"; exit 1 ;; esac
+#|       - name: Fetch runner code from the private repository at the pinned commit
+#|         uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5
+#|         with:
+#|           repository: ${{ vars.PRIVATE_REPO }}
+#|           ref: ${{ env.REF_SHA }}
+#|           token: ${{ secrets.CC_PRIVATE_READ_TOKEN }}
+#|           persist-credentials: false
+#|           fetch-depth: 1
+#|           path: app
+#|       - name: Build cc
+#|         working-directory: app
+#|         run: go build -o /usr/local/bin/cc ./cmd/cc
+#|       - name: Run job (render stages only)
+#|         working-directory: app
+#|         env:
+#|           CC_ENV: ${{ vars.CC_ENV }}
+#|           CC_REF_SHA: ${{ env.REF_SHA }}
+#|           CF_ACCOUNT_ID: ${{ vars.CF_ACCOUNT_ID }}
+#|           CF_D1_CORE_ID: ${{ vars.CF_D1_CORE_ID }}
+#|           CF_D1_LEDGER_ID: ${{ vars.CF_D1_LEDGER_ID }}
+#|           CF_D1_ANALYTICS_ID: ${{ vars.CF_D1_ANALYTICS_ID }}
+#|           R2_BUCKET: ${{ vars.R2_BUCKET }}
+#|           CF_API_TOKEN_D1: ${{ secrets.CF_API_TOKEN_D1 }}
+#|           R2_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
+#|           R2_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
+#|           DISPATCH_TOKEN: ${{ secrets.DISPATCH_TOKEN }}
+#|           RUNNER_REPO: ${{ github.repository }}
+#|         run: |
+#|           set -eu
+#|           cc verify-ref "$REF_SHA"
+#|           if [ "$JOB_ID" = "drain" ]; then
+#|             cc drain --heavy-only --budget 5h
+#|           else
+#|             cc run-job "$JOB_ID" --heavy-only
+#|           fi
