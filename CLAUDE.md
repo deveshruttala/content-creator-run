@@ -2,6 +2,8 @@
 
 This repository is public. Anything committed here is visible to everyone and stays in history forever.
 
+Every coding agent reads this file: Claude Code (`CLAUDE.md`), Antigravity and Gemini CLI (`GEMINI.md`), Cursor, OpenCode and Codex (`AGENTS.md`). `CLAUDE.md` and `GEMINI.md` are exact copies; change all three together. There are no skills here, by design.
+
 ## Purpose
 
 A thin runner: it receives a dispatch, fetches the real application code from a separate private repository at runtime using a read-only token supplied as a secret, runs one command, and exits. It contains no application logic.
