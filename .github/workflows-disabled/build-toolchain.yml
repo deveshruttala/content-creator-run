@@ -29,6 +29,6 @@
 #|         run: |
 #|           set -eu
 #|           image="ghcr.io/$(printf '%s' "$OWNER" | tr '[:upper:]' '[:lower:]')/cc-toolchain"
-#|           docker build -f docker/Dockerfile.toolchain -t "$image:latest" .
+#|           docker build -f Dockerfile -t "$image:latest" .
 #|           docker push "$image:latest"
 #|           docker inspect --format '{{index .RepoDigests 0}}' "$image:latest" >> "$GITHUB_STEP_SUMMARY"

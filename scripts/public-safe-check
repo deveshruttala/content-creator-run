@@ -14,7 +14,7 @@ for a in "$@"; do case "$a" in --staged) mode=staged ;; --history) history=1 ;; 
 fail=0
 bad() { echo "VIOLATION: $*" >&2; fail=1; }
 
-allow='^(README\.md|LICENSE|\.gitignore|AGENTS\.md|CLAUDE\.md|GEMINI\.md|docker/Dockerfile\.toolchain|scripts/public-safe-check|scripts/enable-workflows\.sh|\.github/workflows-disabled/[a-z0-9-]+\.yml|\.github/workflows/[a-z0-9-]+\.yml)$'
+allow='^(README\.md|LICENSE|\.gitignore|AGENTS\.md|CLAUDE\.md|GEMINI\.md|Dockerfile|scripts/public-safe-check|scripts/enable-workflows\.sh|\.github/workflows-disabled/[a-z0-9-]+\.yml|\.github/workflows/[a-z0-9-]+\.yml)$'
 max_bytes=102400
 secret_re='ghp_[A-Za-z0-9]{20,}|github_pat_[A-Za-z0-9_]{20,}|gh[ousr]_[A-Za-z0-9]{20,}|AIza[0-9A-Za-z_-]{30,}|sk-[A-Za-z0-9_-]{20,}|AKIA[0-9A-Z]{16}|-----BEGIN [A-Z ]*PRIVATE KEY-----|eyJ[A-Za-z0-9_-]{10,}\.eyJ[A-Za-z0-9_-]{10,}|xox[baprs]-[A-Za-z0-9-]{10,}|X-Amz-Signature=[0-9a-f]{16,}'
 

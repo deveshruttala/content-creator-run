@@ -8,11 +8,19 @@ This repository intentionally contains only the runner workflow definitions, a t
 
 The workflow definitions in `.github/workflows-disabled/` are disabled: every line is commented out with a `#| ` prefix, so GitHub does not run anything. `scripts/enable-workflows.sh` removes the prefix and writes them to `.github/workflows/`.
 
+## How a run happens
+
+1. The owner's scheduler (for example a Cloudflare Worker) sends a `workflow_dispatch` to `run.yml` with a task name.
+2. The workflow builds or pulls the image from `Dockerfile`, fetches the private code at a pinned commit, and runs the task in the container.
+3. Results go to the owner's storage; the runner keeps nothing.
+
+To try the image locally: `docker build -t cc-run . && docker run --rm -it cc-run bash`.
+
 ## Files
 
 | Path | What it is |
 | --- | --- |
-| `docker/Dockerfile.toolchain` | generic media tooling image, no application code |
+| `Dockerfile` | generic media tooling image, no application code |
 | `.github/workflows-disabled/run.yml` | disabled: on a dispatch from the owner's scheduler, fetch the private code at a pinned commit and run one task (drain media, discover, learn or backup); render queued jobs |
 | `.github/workflows-disabled/build-toolchain.yml` | disabled: build and publish the toolchain image |
 | `.github/workflows/guard.yml` | live: run the safety check on every push |
